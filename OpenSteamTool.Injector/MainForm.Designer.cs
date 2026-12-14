@@ -48,6 +48,7 @@ partial class MainForm
         btnRefreshStatus = new Button();
 
         // === 注入页 ===
+        pnlTop = new Panel();
         lblZipPath = new Label();
         txtZipPath = new TextBox();
         btnBrowseZip = new Button();
@@ -93,6 +94,7 @@ partial class MainForm
         tabControl.SuspendLayout();
         tabOverview.SuspendLayout();
         tabInject.SuspendLayout();
+        pnlTop.SuspendLayout();
         tabLua.SuspendLayout();
         tabSearch.SuspendLayout();
         tabInfo.SuspendLayout();
@@ -136,16 +138,14 @@ partial class MainForm
         tabOverview.TabIndex = 0;
         tabOverview.UseVisualStyleBackColor = true;
 
-        // tabInject
-        tabInject.Controls.Add(btnHelp);
-        tabInject.Controls.Add(grpControlSteam);
+        // tabInject —— Dock 驱动自动布局，无硬宽
+        // Controls.Add 顺序（Dock Z-order 规则：后加的先抢边）：
+        //   grpResult(Dock=Fill) 先加 → Z-order最低 → 占中间剩余
+        //   pnlTop(Dock=Top) 中间加 → 抢顶
+        //   grpControlSteam(Dock=Bottom) 后加 → Z-order最高 → 抢底
         tabInject.Controls.Add(grpResult);
-        tabInject.Controls.Add(chkForceOverwrite);
-        tabInject.Controls.Add(btnDeploy);
-        tabInject.Controls.Add(lblZipHint);
-        tabInject.Controls.Add(btnBrowseZip);
-        tabInject.Controls.Add(txtZipPath);
-        tabInject.Controls.Add(lblZipPath);
+        tabInject.Controls.Add(pnlTop);
+        tabInject.Controls.Add(grpControlSteam);
         tabInject.AllowDrop = true;
         tabInject.Padding = new Padding(10);
         tabInject.Location = new Point(4, 26);
@@ -155,6 +155,23 @@ partial class MainForm
         tabInject.UseVisualStyleBackColor = true;
         tabInject.DragEnter += InjectTab_DragEnter;
         tabInject.DragDrop += InjectTab_DragDrop;
+
+        // pnlTop —— 顶部区域（Dock=Top，宽度自动撑满 tab 可用空间）
+        // 内部控件保留相对 Location，Anchor 驱动横向伸缩
+        pnlTop.SuspendLayout();
+        pnlTop.Controls.Add(lblZipPath);
+        pnlTop.Controls.Add(txtZipPath);
+        pnlTop.Controls.Add(btnBrowseZip);
+        pnlTop.Controls.Add(lblZipHint);
+        pnlTop.Controls.Add(chkForceOverwrite);
+        pnlTop.Controls.Add(btnDeploy);
+        pnlTop.Dock = DockStyle.Top;
+        pnlTop.Location = new Point(10, 10);
+        pnlTop.Name = "pnlTop";
+        pnlTop.Size = new Size(692, 140); // Width 写什么都无所谓，Dock=Top 会覆盖
+        pnlTop.TabIndex = 0;
+        pnlTop.ResumeLayout(false);
+        pnlTop.PerformLayout();
 
         // tabLua
         tabLua.Controls.Add(grpScriptContent);
@@ -212,14 +229,14 @@ partial class MainForm
         btnSearch.UseVisualStyleBackColor = true;
         btnSearch.Click += BtnSearch_Click;
 
-        // grpSearchResults
+        // grpSearchResults —— Anchor=4方向，Width 运行时被覆盖
         grpSearchResults.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         grpSearchResults.Controls.Add(listSearchResults);
         grpSearchResults.Controls.Add(btnDownloadSelected);
         grpSearchResults.Controls.Add(chkAllowOverwrite);
         grpSearchResults.Location = new Point(15, 55);
         grpSearchResults.Name = "grpSearchResults";
-        grpSearchResults.Size = new Size(685, 370);
+        grpSearchResults.Size = new Size(670, 370); // 写安全值，Anchor 覆盖
         grpSearchResults.TabIndex = 3;
         grpSearchResults.TabStop = false;
 
@@ -301,7 +318,7 @@ partial class MainForm
         // lblLang
         lblLang.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         lblLang.AutoSize = true;
-        lblLang.Location = new Point(560, 20);
+        lblLang.Location = new Point(520, 20);
         lblLang.Name = "lblLang";
         lblLang.Size = new Size(40, 19);
         lblLang.TabIndex = 10;
@@ -311,9 +328,9 @@ partial class MainForm
         cmbLang.DropDownStyle = ComboBoxStyle.DropDownList;
         cmbLang.FormattingEnabled = true;
         cmbLang.Items.AddRange(new object[] { "中文", "English" });
-        cmbLang.Location = new Point(605, 17);
+        cmbLang.Location = new Point(590, 17);
         cmbLang.Name = "cmbLang";
-        cmbLang.Size = new Size(90, 27);
+        cmbLang.Size = new Size(85, 27);
         cmbLang.TabIndex = 11;
         cmbLang.SelectedIndexChanged += CmbLang_SelectedIndexChanged;
 
@@ -375,7 +392,7 @@ partial class MainForm
         grpDllStatus.Controls.Add(lblWinmmStatus);
         grpDllStatus.Location = new Point(15, 95);
         grpDllStatus.Name = "grpDllStatus";
-        grpDllStatus.Size = new Size(685, 140);
+        grpDllStatus.Size = new Size(670, 140);
         grpDllStatus.TabIndex = 6;
         grpDllStatus.TabStop = false;
 
@@ -416,28 +433,31 @@ partial class MainForm
         btnRefreshStatus.Click += BtnRefreshStatus_Click;
 
         // === 注入页控件布局 ===
+        // 顶层靠 Dock 自动分割，内部子控件靠 Anchor 自动伸缩 —— 零硬宽
+
+        // --- pnlTop 内部（顶栏）---
 
         // lblZipPath
         lblZipPath.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         lblZipPath.AutoSize = true;
-        lblZipPath.Location = new Point(15, 20);
+        lblZipPath.Location = new Point(5, 7);
         lblZipPath.Name = "lblZipPath";
         lblZipPath.Size = new Size(56, 19);
         lblZipPath.TabIndex = 0;
 
-        // txtZipPath
+        // txtZipPath —— 横向伸缩靠 Anchor=Left|Right
         txtZipPath.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         txtZipPath.AllowDrop = true;
-        txtZipPath.Location = new Point(80, 17);
+        txtZipPath.Location = new Point(70, 4);
         txtZipPath.Name = "txtZipPath";
-        txtZipPath.Size = new Size(485, 25);
+        txtZipPath.Size = new Size(485, 25); // Width 写什么都无所谓，Anchor 会覆盖
         txtZipPath.TabIndex = 1;
         txtZipPath.DragEnter += InjectTab_DragEnter;
         txtZipPath.DragDrop += InjectTab_DragDrop;
 
         // btnBrowseZip
         btnBrowseZip.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnBrowseZip.Location = new Point(571, 16);
+        btnBrowseZip.Location = new Point(555, 3);
         btnBrowseZip.Name = "btnBrowseZip";
         btnBrowseZip.Size = new Size(60, 27);
         btnBrowseZip.TabIndex = 2;
@@ -448,7 +468,7 @@ partial class MainForm
         lblZipHint.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
         lblZipHint.AutoSize = true;
         lblZipHint.ForeColor = Color.DimGray;
-        lblZipHint.Location = new Point(15, 47);
+        lblZipHint.Location = new Point(5, 34);
         lblZipHint.Name = "lblZipHint";
         lblZipHint.Size = new Size(260, 19);
         lblZipHint.TabIndex = 8;
@@ -458,7 +478,7 @@ partial class MainForm
         chkForceOverwrite.AutoSize = true;
         chkForceOverwrite.Checked = true;
         chkForceOverwrite.CheckState = CheckState.Checked;
-        chkForceOverwrite.Location = new Point(15, 68);
+        chkForceOverwrite.Location = new Point(5, 55);
         chkForceOverwrite.Name = "chkForceOverwrite";
         chkForceOverwrite.Size = new Size(160, 23);
         chkForceOverwrite.TabIndex = 3;
@@ -466,23 +486,24 @@ partial class MainForm
 
         // btnDeploy
         btnDeploy.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-        btnDeploy.Location = new Point(15, 92);
+        btnDeploy.Location = new Point(5, 78);
         btnDeploy.Name = "btnDeploy";
         btnDeploy.Size = new Size(160, 40);
         btnDeploy.TabIndex = 4;
         btnDeploy.UseVisualStyleBackColor = true;
         btnDeploy.Click += BtnDeploy_Click;
 
-        // grpResult
+        // --- grpResult（中间日志区）---
         grpResult.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         grpResult.Controls.Add(txtDeployLog);
-        grpResult.Location = new Point(15, 138);
+        grpResult.Dock = DockStyle.Fill;
+        grpResult.Location = new Point(10, 150);
         grpResult.Name = "grpResult";
-        grpResult.Size = new Size(685, 200);
+        grpResult.Size = new Size(692, 200); // Dock=Fill 会覆盖，写什么都无所谓
         grpResult.TabIndex = 5;
         grpResult.TabStop = false;
 
-        // txtDeployLog
+        // txtDeployLog —— 在 grpResult 内部 4 方向锚定
         txtDeployLog.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         txtDeployLog.BackColor = Color.Black;
         txtDeployLog.ForeColor = Color.LightGreen;
@@ -492,19 +513,21 @@ partial class MainForm
         txtDeployLog.Name = "txtDeployLog";
         txtDeployLog.ReadOnly = true;
         txtDeployLog.ScrollBars = ScrollBars.Vertical;
-        txtDeployLog.Size = new Size(665, 168);
+        txtDeployLog.Size = new Size(672, 168); // Anchor 覆盖
         txtDeployLog.TabIndex = 0;
 
-        // grpControlSteam
+        // --- grpControlSteam（底部 Steam 控制条）---
         grpControlSteam.Anchor = AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        grpControlSteam.Controls.Add(btnHelp);
         grpControlSteam.Controls.Add(btnTestInject);
         grpControlSteam.Controls.Add(lblSteamRunning);
         grpControlSteam.Controls.Add(lblSteamRunningValue);
         grpControlSteam.Controls.Add(btnStopSteam);
         grpControlSteam.Controls.Add(btnStartSteam);
-        grpControlSteam.Location = new Point(15, 343);
+        grpControlSteam.Dock = DockStyle.Bottom;
+        grpControlSteam.Location = new Point(10, 420);
         grpControlSteam.Name = "grpControlSteam";
-        grpControlSteam.Size = new Size(685, 90);
+        grpControlSteam.Size = new Size(692, 90); // Dock=Bottom 会覆盖宽度
         grpControlSteam.TabIndex = 6;
         grpControlSteam.TabStop = false;
 
@@ -545,18 +568,18 @@ partial class MainForm
 
         // btnTestInject
         btnTestInject.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-        btnTestInject.Location = new Point(412, 25);
+        btnTestInject.Location = new Point(395, 25);
         btnTestInject.Name = "btnTestInject";
-        btnTestInject.Size = new Size(260, 30);
+        btnTestInject.Size = new Size(245, 30);
         btnTestInject.TabIndex = 4;
         btnTestInject.UseVisualStyleBackColor = true;
         btnTestInject.Click += BtnTestInject_Click;
 
-        // btnHelp
+        // btnHelp —— 移进 grpControlSteam，Anchor=Bottom|Right 自动贴底右
         btnHelp.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-        btnHelp.Location = new Point(555, 440);
+        btnHelp.Location = new Point(540, 48);
         btnHelp.Name = "btnHelp";
-        btnHelp.Size = new Size(140, 32);
+        btnHelp.Size = new Size(135, 32);
         btnHelp.TabIndex = 7;
         btnHelp.UseVisualStyleBackColor = true;
         btnHelp.Click += BtnHelp_Click;
@@ -682,7 +705,7 @@ partial class MainForm
         btnDeleteLua.UseVisualStyleBackColor = true;
         btnDeleteLua.Click += BtnDeleteLua_Click;
 
-        // grpQuickAdd
+        // grpQuickAdd —— Anchor=Top|Right，固定贴右
         grpQuickAdd.Anchor = AnchorStyles.Top | AnchorStyles.Right;
         grpQuickAdd.Controls.Add(btnQuickAddCreate);
         grpQuickAdd.Controls.Add(txtQuickAddToken);
@@ -693,7 +716,7 @@ partial class MainForm
         grpQuickAdd.Controls.Add(lblQuickAddAppId);
         grpQuickAdd.Location = new Point(465, 50);
         grpQuickAdd.Name = "grpQuickAdd";
-        grpQuickAdd.Size = new Size(235, 270);
+        grpQuickAdd.Size = new Size(220, 270); // 右端 685，距 tab 右边 7px 安全
         grpQuickAdd.TabIndex = 5;
         grpQuickAdd.TabStop = false;
 
@@ -744,12 +767,12 @@ partial class MainForm
         btnQuickAddCreate.UseVisualStyleBackColor = true;
         btnQuickAddCreate.Click += BtnQuickAddCreate_Click;
 
-        // grpScriptContent
+        // grpScriptContent —— Anchor=4方向，Width 运行时被覆盖
         grpScriptContent.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         grpScriptContent.Controls.Add(txtScriptContent);
         grpScriptContent.Location = new Point(15, 330);
         grpScriptContent.Name = "grpScriptContent";
-        grpScriptContent.Size = new Size(685, 140);
+        grpScriptContent.Size = new Size(670, 140); // 写安全值，Anchor 覆盖
         grpScriptContent.TabIndex = 6;
         grpScriptContent.TabStop = false;
 
@@ -782,6 +805,8 @@ partial class MainForm
         tabOverview.PerformLayout();
         tabInject.ResumeLayout(false);
         tabInject.PerformLayout();
+        pnlTop.ResumeLayout(false);
+        pnlTop.PerformLayout();
         tabLua.ResumeLayout(false);
         tabLua.PerformLayout();
         tabSearch.ResumeLayout(false);
@@ -830,6 +855,7 @@ partial class MainForm
     private Button btnRefreshStatus;
 
     // 注入页
+    private Panel pnlTop;
     private Label lblZipPath;
     private TextBox txtZipPath;
     private Button btnBrowseZip;

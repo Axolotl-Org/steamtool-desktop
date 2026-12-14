@@ -134,11 +134,8 @@ public partial class MainForm : Form
         LoadConfig();
 
         // 应用本地化（依赖 LoadConfig 加载的语言）
+        // ApplyLocalization 内部已同步 cmbLang.SelectedIndex
         ApplyLocalization();
-
-        // 同步语言 ComboBox 选中项（不触发事件）
-        if (Tr.Current == Lang.Zh) cmbLang.SelectedIndex = 0;
-        else cmbLang.SelectedIndex = 1;
 
         // 自动检测 Steam
         DetectAndSetSteamPath();
@@ -182,9 +179,11 @@ public partial class MainForm : Form
 
         // === 概览页 ===
         lblLang.Text = Tr.LangLabel;
-        cmbLang.Items.Clear();
-        cmbLang.Items.Add(Tr.Current == Lang.Zh ? "中文" : "Chinese");
-        cmbLang.Items.Add(Tr.Current == Lang.Zh ? "English" : "英语");
+        // cmbLang.Items 在 InitializeComponent 里已固定为 ["中文", "English"]
+        // （各自语言的名字，任何语言环境下都不变），不用每次重建
+        // CmbLang_SelectedIndexChanged 里有 Tr.Current != newLang 保护，
+        // 这里直接设 SelectedIndex 不会导致无限循环
+        cmbLang.SelectedIndex = Tr.Current == Lang.Zh ? 0 : 1;
         lblSteamStatus.Text = Tr.SteamStatusLabel;
         lblSteamPath.Text = Tr.SteamPathLabel;
         btnBrowseSteam.Text = Tr.Browse;
