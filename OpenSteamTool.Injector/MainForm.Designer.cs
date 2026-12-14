@@ -51,6 +51,7 @@ partial class MainForm
         lblZipPath = new Label();
         txtZipPath = new TextBox();
         btnBrowseZip = new Button();
+        lblZipHint = new Label();
         btnDeploy = new Button();
         chkForceOverwrite = new CheckBox();
         grpResult = new GroupBox();
@@ -141,15 +142,19 @@ partial class MainForm
         tabInject.Controls.Add(grpResult);
         tabInject.Controls.Add(chkForceOverwrite);
         tabInject.Controls.Add(btnDeploy);
+        tabInject.Controls.Add(lblZipHint);
         tabInject.Controls.Add(btnBrowseZip);
         tabInject.Controls.Add(txtZipPath);
         tabInject.Controls.Add(lblZipPath);
+        tabInject.AllowDrop = true;
         tabInject.Padding = new Padding(10);
         tabInject.Location = new Point(4, 26);
         tabInject.Name = "tabInject";
         tabInject.Size = new Size(712, 490);
         tabInject.TabIndex = 1;
         tabInject.UseVisualStyleBackColor = true;
+        tabInject.DragEnter += InjectTab_DragEnter;
+        tabInject.DragDrop += InjectTab_DragDrop;
 
         // tabLua
         tabLua.Controls.Add(grpScriptContent);
@@ -422,10 +427,13 @@ partial class MainForm
 
         // txtZipPath
         txtZipPath.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        txtZipPath.AllowDrop = true;
         txtZipPath.Location = new Point(80, 17);
         txtZipPath.Name = "txtZipPath";
         txtZipPath.Size = new Size(485, 25);
         txtZipPath.TabIndex = 1;
+        txtZipPath.DragEnter += InjectTab_DragEnter;
+        txtZipPath.DragDrop += InjectTab_DragDrop;
 
         // btnBrowseZip
         btnBrowseZip.Anchor = AnchorStyles.Top | AnchorStyles.Right;
@@ -436,12 +444,21 @@ partial class MainForm
         btnBrowseZip.UseVisualStyleBackColor = true;
         btnBrowseZip.Click += BtnBrowseZip_Click;
 
+        // lblZipHint —— 拖放提示
+        lblZipHint.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        lblZipHint.AutoSize = true;
+        lblZipHint.ForeColor = Color.DimGray;
+        lblZipHint.Location = new Point(15, 47);
+        lblZipHint.Name = "lblZipHint";
+        lblZipHint.Size = new Size(260, 19);
+        lblZipHint.TabIndex = 8;
+
         // chkForceOverwrite
         chkForceOverwrite.Anchor = AnchorStyles.Top | AnchorStyles.Left;
         chkForceOverwrite.AutoSize = true;
         chkForceOverwrite.Checked = true;
         chkForceOverwrite.CheckState = CheckState.Checked;
-        chkForceOverwrite.Location = new Point(15, 55);
+        chkForceOverwrite.Location = new Point(15, 68);
         chkForceOverwrite.Name = "chkForceOverwrite";
         chkForceOverwrite.Size = new Size(160, 23);
         chkForceOverwrite.TabIndex = 3;
@@ -449,7 +466,7 @@ partial class MainForm
 
         // btnDeploy
         btnDeploy.Anchor = AnchorStyles.Top | AnchorStyles.Left;
-        btnDeploy.Location = new Point(15, 85);
+        btnDeploy.Location = new Point(15, 92);
         btnDeploy.Name = "btnDeploy";
         btnDeploy.Size = new Size(160, 40);
         btnDeploy.TabIndex = 4;
@@ -459,7 +476,7 @@ partial class MainForm
         // grpResult
         grpResult.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
         grpResult.Controls.Add(txtDeployLog);
-        grpResult.Location = new Point(15, 135);
+        grpResult.Location = new Point(15, 138);
         grpResult.Name = "grpResult";
         grpResult.Size = new Size(685, 200);
         grpResult.TabIndex = 5;
@@ -485,7 +502,7 @@ partial class MainForm
         grpControlSteam.Controls.Add(lblSteamRunningValue);
         grpControlSteam.Controls.Add(btnStopSteam);
         grpControlSteam.Controls.Add(btnStartSteam);
-        grpControlSteam.Location = new Point(15, 345);
+        grpControlSteam.Location = new Point(15, 343);
         grpControlSteam.Name = "grpControlSteam";
         grpControlSteam.Size = new Size(685, 90);
         grpControlSteam.TabIndex = 6;
@@ -537,7 +554,7 @@ partial class MainForm
 
         // btnHelp
         btnHelp.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
-        btnHelp.Location = new Point(555, 445);
+        btnHelp.Location = new Point(555, 440);
         btnHelp.Name = "btnHelp";
         btnHelp.Size = new Size(140, 32);
         btnHelp.TabIndex = 7;
@@ -816,6 +833,7 @@ partial class MainForm
     private Label lblZipPath;
     private TextBox txtZipPath;
     private Button btnBrowseZip;
+    private Label lblZipHint;
     private Button btnDeploy;
     private CheckBox chkForceOverwrite;
     private GroupBox grpResult;

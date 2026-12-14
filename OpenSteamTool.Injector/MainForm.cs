@@ -195,6 +195,7 @@ public partial class MainForm : Form
         // === 注入页 ===
         lblZipPath.Text = Tr.ZipPathLabel;
         btnBrowseZip.Text = Tr.Browse;
+        lblZipHint.Text = Tr.ZipHint;
         chkForceOverwrite.Text = Tr.ForceOverwrite;
         btnDeploy.Text = Tr.Deploy;
         grpResult.Text = Tr.GrpResult;
@@ -642,6 +643,44 @@ public partial class MainForm : Form
         {
             txtZipPath.Text = ofd.FileName;
         }
+    }
+
+    /// <summary>
+    /// 注入页拖入文件：只接受 .zip 文件，高亮显示拖放效果
+    /// </summary>
+    private void InjectTab_DragEnter(object? sender, DragEventArgs e)
+    {
+        if (e.Data == null || !e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            e.Effect = DragDropEffects.None;
+            return;
+        }
+
+        var files = (string[])e.Data.GetData(DataFormats.FileDrop)!;
+        var hasZip = files.Any(f => f.EndsWith(".zip", StringComparison.OrdinalIgnoreCase));
+        e.Effect = hasZip ? DragDropEffects.Copy : DragDropEffects.None;
+    }
+
+    /// <summary>
+    /// 注入页放下文件：把第一个 .zip 填入 ZIP 路径框
+    /// </summary>
+    private void InjectTab_DragDrop(object? sender, DragEventArgs e)
+    {
+        if (e.Data == null || !e.Data.GetDataPresent(DataFormats.FileDrop))
+            return;
+
+        var dropped = (string[])e.Data.GetData(DataFormats.FileDrop)!;
+        var zipFile = dropped.FirstOrDefault(f => f.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) && File.Exists(f));
+
+        if (zipFile == null)
+        {
+            MessageBox.Show(this, Tr.MsgZipDragNonZip, Tr.DlgTip,
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        txtZipPath.Text = zipFile;
+        SetStatus(string.Format(Tr.StatusDragImport, zipFile));
     }
 
     private void BtnDeploy_Click(object sender, EventArgs e)

@@ -85,6 +85,7 @@ public static class Tr
 
     // === 注入页 ===
     public static string ZipPathLabel => T("ZIP 包:", "ZIP Package:");
+    public static string ZipHint => T("💡 提示：可将 .zip 压缩包直接拖到此处", "💡 Tip: Drag & drop a .zip file here");
     public static string ForceOverwrite => T("强制覆盖已有文件", "Force Overwrite Existing Files");
     public static string Deploy => T("🚀 部署 DLL", "🚀 Deploy DLL");
     public static string GrpResult => T("部署日志", "Deploy Log");
@@ -250,6 +251,7 @@ public static class Tr
     public static string MsgDragNonLuaFile => T("以下文件不是 .lua 格式，已忽略:\n{0}", "The following non-.lua files were ignored:\n{0}");
     public static string MsgDragNoLuaDir => T("请先设置 Lua 脚本目录，然后再拖放文件。", "Please set a Lua scripts directory before dragging files.");
     public static string DlgImportFromDrag => T("拖放导入", "Drag-drop Import");
+    public static string MsgZipDragNonZip => T("请拖入有效的 .zip 压缩包。", "Please drag a valid .zip archive.");
 
     // === 帮助对话框 ===
     public static string MsgImportPartial => T("{0}: {1}", "{0}: {1}");
