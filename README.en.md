@@ -28,7 +28,7 @@ This project wraps deployment, management, and debugging into a single GUI:
 
 - **Automatic Steam detection** —— Scans the registry and common install locations on startup; pin the root directory with one click
 - **One-click DLL deployment** —— Point it at an OpenSteamTool ZIP release and it extracts + deploys the correct files to both the Steam root and `bin/`, reporting coverage status along the way
-- **Lua script management** —— Browse, import, create, and edit `.lua` files in the side-load directory; generate `app_<AppId>.lua` templates in seconds
+- **Lua script management** —— Browse, import, create, and edit `.lua` files in the side-load directory; generate `app_<AppId>.lua` templates in seconds; **built-in SteamTools.games API search** — search by keyword, pick from results, and download official Lua scripts in one click, with automatic security validation (whitelist function call check + dangerous pattern blacklist) and LF→CRLF line-ending normalization on save
 - **Injection verification flow** —— One button runs the full chain: *stop Steam → relaunch → wait for load → check status*
 
 Target audience: players who want to use OpenSteamTool but don't want to hand-craft file copies and path configurations.
@@ -50,7 +50,8 @@ steamtool-desktop++/
 │       ├── DllInjector.cs            # ZIP extraction + DLL deployment + status check
 │       ├── SteamDetector.cs          # Steam install-path auto-detection + validation
 │       ├── SteamController.cs        # Steam process start/stop
-│       └── LuaManager.cs             # Lua template generation + import
+│       ├── SteamToolsApi.cs          # steamtools.games public API (search + generate + download)
+│       └── LuaManager.cs             # Lua template generation, import, and security validation
 ├── build.ps1                         # One-click build + publish script
 ├── convert_md.py                     # info.md → info.html (Python preprocessing)
 └── requirements.txt

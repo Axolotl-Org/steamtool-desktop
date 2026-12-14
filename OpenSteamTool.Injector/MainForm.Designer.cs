@@ -17,6 +17,16 @@ partial class MainForm
         tabOverview = new TabPage();
         tabInject = new TabPage();
         tabLua = new TabPage();
+        tabSearch = new TabPage();
+        lblSearchKeyword = new Label();
+        txtSearchKeyword = new TextBox();
+        btnSearch = new Button();
+        grpSearchResults = new GroupBox();
+        listSearchResults = new ListView();
+        colResultName = new ColumnHeader();
+        colResultAppId = new ColumnHeader();
+        btnDownloadSelected = new Button();
+        chkAllowOverwrite = new CheckBox();
         tabInfo = new TabPage();
         txtInfo = new WebBrowser();
         statusStrip = new StatusStrip();
@@ -83,6 +93,7 @@ partial class MainForm
         tabOverview.SuspendLayout();
         tabInject.SuspendLayout();
         tabLua.SuspendLayout();
+        tabSearch.SuspendLayout();
         tabInfo.SuspendLayout();
         grpDllStatus.SuspendLayout();
         grpResult.SuspendLayout();
@@ -97,6 +108,7 @@ partial class MainForm
         tabControl.Controls.Add(tabOverview);
         tabControl.Controls.Add(tabInject);
         tabControl.Controls.Add(tabLua);
+        tabControl.Controls.Add(tabSearch);
         tabControl.Controls.Add(tabInfo);
         tabControl.Dock = DockStyle.Fill;
         tabControl.Location = new Point(0, 0);
@@ -147,12 +159,108 @@ partial class MainForm
         tabLua.Controls.Add(btnBrowseLuaDir);
         tabLua.Controls.Add(txtLuaDir);
         tabLua.Controls.Add(lblLuaDir);
+        tabLua.AllowDrop = true;
         tabLua.Padding = new Padding(10);
         tabLua.Location = new Point(4, 26);
         tabLua.Name = "tabLua";
         tabLua.Size = new Size(712, 490);
         tabLua.TabIndex = 2;
         tabLua.UseVisualStyleBackColor = true;
+        tabLua.DragEnter += LuaTab_DragEnter;
+        tabLua.DragDrop += LuaTab_DragDrop;
+
+        // tabSearch
+        tabSearch.Controls.Add(chkAllowOverwrite);
+        tabSearch.Controls.Add(btnDownloadSelected);
+        tabSearch.Controls.Add(grpSearchResults);
+        tabSearch.Controls.Add(btnSearch);
+        tabSearch.Controls.Add(txtSearchKeyword);
+        tabSearch.Controls.Add(lblSearchKeyword);
+        tabSearch.Padding = new Padding(10);
+        tabSearch.Location = new Point(4, 26);
+        tabSearch.Name = "tabSearch";
+        tabSearch.Size = new Size(712, 490);
+        tabSearch.TabIndex = 3;
+        tabSearch.UseVisualStyleBackColor = true;
+
+        // lblSearchKeyword
+        lblSearchKeyword.Anchor = AnchorStyles.Top | AnchorStyles.Left;
+        lblSearchKeyword.AutoSize = true;
+        lblSearchKeyword.Location = new Point(15, 20);
+        lblSearchKeyword.Name = "lblSearchKeyword";
+        lblSearchKeyword.Size = new Size(80, 19);
+        lblSearchKeyword.TabIndex = 0;
+
+        // txtSearchKeyword
+        txtSearchKeyword.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        txtSearchKeyword.Location = new Point(100, 17);
+        txtSearchKeyword.Name = "txtSearchKeyword";
+        txtSearchKeyword.Size = new Size(440, 25);
+        txtSearchKeyword.TabIndex = 1;
+
+        // btnSearch
+        btnSearch.Anchor = AnchorStyles.Top | AnchorStyles.Right;
+        btnSearch.Location = new Point(546, 16);
+        btnSearch.Name = "btnSearch";
+        btnSearch.Size = new Size(154, 27);
+        btnSearch.TabIndex = 2;
+        btnSearch.UseVisualStyleBackColor = true;
+        btnSearch.Click += BtnSearch_Click;
+
+        // grpSearchResults
+        grpSearchResults.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        grpSearchResults.Controls.Add(listSearchResults);
+        grpSearchResults.Controls.Add(btnDownloadSelected);
+        grpSearchResults.Controls.Add(chkAllowOverwrite);
+        grpSearchResults.Location = new Point(15, 55);
+        grpSearchResults.Name = "grpSearchResults";
+        grpSearchResults.Size = new Size(685, 370);
+        grpSearchResults.TabIndex = 3;
+        grpSearchResults.TabStop = false;
+
+        // listSearchResults
+        listSearchResults.Anchor = AnchorStyles.Top | AnchorStyles.Bottom | AnchorStyles.Left | AnchorStyles.Right;
+        listSearchResults.Columns.AddRange(new[] { colResultName, colResultAppId });
+        listSearchResults.FullRowSelect = true;
+        listSearchResults.GridLines = true;
+        listSearchResults.HeaderStyle = ColumnHeaderStyle.Nonclickable;
+        listSearchResults.HideSelection = false;
+        listSearchResults.Location = new Point(10, 22);
+        listSearchResults.MultiSelect = false;
+        listSearchResults.Name = "listSearchResults";
+        listSearchResults.ShowItemToolTips = true;
+        listSearchResults.Size = new Size(665, 290);
+        listSearchResults.TabIndex = 0;
+        listSearchResults.UseCompatibleStateImageBehavior = false;
+        listSearchResults.View = View.Details;
+
+        // colResultName
+        colResultName.Text = ""; // 运行时由 ApplyLocalization 设置
+        colResultName.Width = 400;
+
+        // colResultAppId
+        colResultAppId.Text = "";
+        colResultAppId.Width = 100;
+
+        // chkAllowOverwrite
+        chkAllowOverwrite.Anchor = AnchorStyles.Bottom | AnchorStyles.Left;
+        chkAllowOverwrite.AutoSize = true;
+        chkAllowOverwrite.Checked = true;
+        chkAllowOverwrite.CheckState = CheckState.Checked;
+        chkAllowOverwrite.Location = new Point(10, 324);
+        chkAllowOverwrite.Name = "chkAllowOverwrite";
+        chkAllowOverwrite.Size = new Size(260, 23);
+        chkAllowOverwrite.TabIndex = 1;
+        chkAllowOverwrite.UseVisualStyleBackColor = true;
+
+        // btnDownloadSelected
+        btnDownloadSelected.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
+        btnDownloadSelected.Location = new Point(475, 320);
+        btnDownloadSelected.Name = "btnDownloadSelected";
+        btnDownloadSelected.Size = new Size(200, 40);
+        btnDownloadSelected.TabIndex = 2;
+        btnDownloadSelected.UseVisualStyleBackColor = true;
+        btnDownloadSelected.Click += BtnDownloadSelected_Click;
 
         // tabInfo
         tabInfo.Controls.Add(txtInfo);
@@ -160,7 +268,7 @@ partial class MainForm
         tabInfo.Location = new Point(4, 26);
         tabInfo.Name = "tabInfo";
         tabInfo.Size = new Size(712, 490);
-        tabInfo.TabIndex = 3;
+        tabInfo.TabIndex = 4;
         tabInfo.UseVisualStyleBackColor = true;
 
         // txtInfo
@@ -505,6 +613,7 @@ partial class MainForm
 
         // listScripts
         listScripts.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+        listScripts.AllowDrop = true;
         listScripts.Columns.AddRange(new[] { colFileName, colSize, colModified });
         listScripts.FullRowSelect = true;
         listScripts.GridLines = true;
@@ -519,6 +628,8 @@ partial class MainForm
         listScripts.UseCompatibleStateImageBehavior = false;
         listScripts.View = View.Details;
         listScripts.SelectedIndexChanged += ListScripts_SelectedIndexChanged;
+        listScripts.DragEnter += LuaTab_DragEnter;
+        listScripts.DragDrop += LuaTab_DragDrop;
 
         // colFileName
         colFileName.Width = 160;
@@ -656,6 +767,8 @@ partial class MainForm
         tabInject.PerformLayout();
         tabLua.ResumeLayout(false);
         tabLua.PerformLayout();
+        tabSearch.ResumeLayout(false);
+        tabSearch.PerformLayout();
         tabInfo.ResumeLayout(false);
         grpDllStatus.ResumeLayout(false);
         grpDllStatus.PerformLayout();
@@ -740,4 +853,16 @@ partial class MainForm
     private Button btnQuickAddCreate;
     private GroupBox grpScriptContent;
     private TextBox txtScriptContent;
+
+    // 游戏搜索页
+    private TabPage tabSearch;
+    private Label lblSearchKeyword;
+    private TextBox txtSearchKeyword;
+    private Button btnSearch;
+    private GroupBox grpSearchResults;
+    private ListView listSearchResults;
+    private ColumnHeader colResultName;
+    private ColumnHeader colResultAppId;
+    private Button btnDownloadSelected;
+    private CheckBox chkAllowOverwrite;
 }

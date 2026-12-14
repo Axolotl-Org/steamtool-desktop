@@ -135,6 +135,7 @@ public static class Tr
     public static string ColSize => T("大小", "Size");
     public static string ColModified => T("修改时间", "Modified");
     public static string ColGameName => T("游戏名称", "Game Name");
+    public static string ColAppId => T("AppId", "AppId");
     public static string ColPrice => T("价格", "Price");
     public static string ColDeveloper => T("开发商", "Developer");
 
@@ -147,6 +148,17 @@ public static class Tr
     public static string AddAll => T("📥 批量添加全部", "📥 Batch Add All");
     public static string Searching => T("搜索中...", "Searching...");
     public static string SearchResultCount => T("找到 {0} 个结果", "Found {0} results");
+    public static string DownloadSelected => T("📥 下载选中 Lua 脚本", "📥 Download Selected Lua Script");
+
+    // === 下载状态 & 消息 ===
+    public static string StatusDownloading => T("正在下载 {0} 的 Lua 脚本...", "Downloading Lua script for {0}...");
+    public static string StatusDownloaded => T("✓ 已下载: {0}", "✓ Downloaded: {0}");
+    public static string StatusDownloadFailed => T("下载失败: {0}", "Download failed: {0}");
+    public static string MsgSelectSearchResult => T("请先在搜索结果中选择一个游戏。", "Please select a game from search results first.");
+    public static string MsgDownloadSuccess => T("✓ 已下载并写入:\n\n{0}\n\nLua 脚本已通过安全验证（仅包含允许的函数调用）。", "✓ Downloaded and saved:\n\n{0}\n\nLua script passed security validation (only contains allowed function calls).");
+    public static string MsgDownloadFail => T("下载失败:\n\n{0}", "Download failed:\n\n{0}");
+    public static string MsgLuaValidationFail => T("⚠ 下载的 Lua 脚本未通过安全验证！\n\n检测到 {0} 个可疑项:\n\n{1}\n\n建议不要保存此脚本，它可能包含恶意代码。", "⚠ Downloaded Lua script failed security validation!\n\nDetected {0} suspicious items:\n\n{1}\n\nDo not save this script — it may contain malicious code.");
+    public static string DlgLuaValidationFail => T("安全验证失败", "Security Validation Failed");
 
     // === 对话框标题 ===
     public static string DlgNotConfigured => T("未配置", "Not Configured");
@@ -231,6 +243,13 @@ public static class Tr
     // === 嵌入 HTML 占位 ===
     public static string HtmlNotFound => T("(未找到嵌入的信息资源)", "(Embedded info resource not found)");
     public static string HtmlLoadFail => T("(加载信息失败: {0})", "(Failed to load info: {0})");
+
+    // === 拖放导入 ===
+    public static string MsgDragDropHint => T("提示：可将 .lua 文件拖入此处直接导入", "Tip: Drag & drop .lua files here to import");
+    public static string StatusDragImport => T("拖放导入: {0}", "Drag-drop import: {0}");
+    public static string MsgDragNonLuaFile => T("以下文件不是 .lua 格式，已忽略:\n{0}", "The following non-.lua files were ignored:\n{0}");
+    public static string MsgDragNoLuaDir => T("请先设置 Lua 脚本目录，然后再拖放文件。", "Please set a Lua scripts directory before dragging files.");
+    public static string DlgImportFromDrag => T("拖放导入", "Drag-drop Import");
 
     // === 帮助对话框 ===
     public static string MsgImportPartial => T("{0}: {1}", "{0}: {1}");

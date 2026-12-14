@@ -174,6 +174,7 @@ public partial class MainForm : Form
         tabOverview.Text = Tr.TabOverview;
         tabInject.Text = Tr.TabInject;
         tabLua.Text = Tr.TabLua;
+        tabSearch.Text = Tr.TabSearch;
         tabInfo.Text = Tr.TabInfo;
 
         // 状态栏初始文字
@@ -223,6 +224,15 @@ public partial class MainForm : Form
         colFileName.Text = Tr.ColFileName;
         colSize.Text = Tr.ColSize;
         colModified.Text = Tr.ColModified;
+
+        // === 搜索页 ===
+        lblSearchKeyword.Text = Tr.SearchKeywordLabel;
+        btnSearch.Text = Tr.Search;
+        grpSearchResults.Text = Tr.GrpSearchResults;
+        colResultName.Text = Tr.ColGameName;
+        colResultAppId.Text = Tr.ColAppId;
+        chkAllowOverwrite.Text = Tr.AllowOverwrite;
+        btnDownloadSelected.Text = Tr.DownloadSelected;
 
         // 语言切换后刷新动态状态文字
         RefreshAllStatus();
@@ -873,6 +883,106 @@ public partial class MainForm : Form
 
     #region Lua 页事件
 
+    /// <summary>
+    /// 拖入文件时：只接受 .lua 文件，高亮显示拖放效果
+    /// </summary>
+    private void LuaTab_DragEnter(object? sender, DragEventArgs e)
+    {
+        if (e.Data == null || !e.Data.GetDataPresent(DataFormats.FileDrop))
+        {
+            e.Effect = DragDropEffects.None;
+            return;
+        }
+
+        var files = (string[])e.Data.GetData(DataFormats.FileDrop)!;
+        var hasLua = files.Any(f => f.EndsWith(".lua", StringComparison.OrdinalIgnoreCase));
+        e.Effect = hasLua ? DragDropEffects.Copy : DragDropEffects.None;
+    }
+
+    /// <summary>
+    /// 放下文件时：自动导入 .lua 文件到当前 Lua 目录
+    /// </summary>
+    private void LuaTab_DragDrop(object? sender, DragEventArgs e)
+    {
+        if (e.Data == null || !e.Data.GetDataPresent(DataFormats.FileDrop))
+            return;
+
+        var luaDir = GetCurrentLuaDir();
+        if (string.IsNullOrEmpty(luaDir))
+        {
+            MessageBox.Show(this, Tr.MsgDragNoLuaDir, Tr.DlgImportFromDrag,
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        var dropped = (string[])e.Data.GetData(DataFormats.FileDrop)!;
+        var luaFiles = new List<string>();
+        var nonLuaFiles = new List<string>();
+
+        foreach (var path in dropped)
+        {
+            if (Directory.Exists(path))
+            {
+                // 拖入的是目录 → 递归收集其下所有 .lua 文件
+                try
+                {
+                    luaFiles.AddRange(Directory.GetFiles(path, "*.lua", SearchOption.AllDirectories));
+                }
+                catch { }
+            }
+            else if (File.Exists(path))
+            {
+                if (path.EndsWith(".lua", StringComparison.OrdinalIgnoreCase))
+                    luaFiles.Add(path);
+                else
+                    nonLuaFiles.Add(Path.GetFileName(path));
+            }
+        }
+
+        if (luaFiles.Count == 0)
+        {
+            MessageBox.Show(this, Tr.MsgDragNoLuaDir, Tr.DlgImportFromDrag,
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        // 执行导入
+        var results = LuaManager.ImportScriptsTo(luaFiles, luaDir, true);
+        var success = results.Count(r => r.Success);
+        var failed = results.Count - success;
+
+        RefreshLuaDisplay();
+        SetStatus(string.Format(Tr.StatusImportDone, success, failed));
+
+        // 汇总错误
+        var failedItems = results.Where(r => !r.Success).Select(r => $"{r.FileName}: {r.Error}").ToList();
+        var nonLuaMsg = nonLuaFiles.Count > 0
+            ? string.Format(Tr.MsgDragNonLuaFile, string.Join(", ", nonLuaFiles)) + "\n\n"
+            : "";
+
+        if (failed > 0)
+        {
+            MessageBox.Show(this,
+                nonLuaMsg + string.Join("\n", failedItems),
+                Tr.DlgImportPartial,
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+        }
+        else if (nonLuaFiles.Count > 0)
+        {
+            MessageBox.Show(this,
+                nonLuaMsg + string.Format(Tr.MsgBatchSummary, success),
+                Tr.DlgImportFromDrag,
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        else
+        {
+            MessageBox.Show(this,
+                string.Format(Tr.MsgBatchSummary, success),
+                Tr.DlgImportSuccess,
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+    }
+
     private void RefreshLuaDisplay()
     {
         var luaDir = GetCurrentLuaDir();
@@ -1197,6 +1307,168 @@ public partial class MainForm : Form
         {
             MessageBox.Show(this, string.Format(Tr.MsgCreateFailed, ex.Message), Tr.DlgError,
                 MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+    }
+
+    #endregion
+
+    #region 游戏搜索 / 下载
+
+    /// <summary>
+    /// 搜索按钮点击 — 查询 SteamTools API
+    /// </summary>
+    private async void BtnSearch_Click(object sender, EventArgs e)
+    {
+        var keyword = txtSearchKeyword.Text.Trim();
+        if (string.IsNullOrEmpty(keyword))
+        {
+            MessageBox.Show(this, Tr.MsgInputSearchKeyword, Tr.DlgTip,
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        btnSearch.Enabled = false;
+        SetStatus(string.Format(Tr.StatusSearching, keyword));
+
+        try
+        {
+            var result = await SteamToolsApi.SearchAsync(keyword);
+
+            listSearchResults.Items.Clear();
+            foreach (var game in result.Games)
+            {
+                var item = new ListViewItem(game.Name);
+                item.SubItems.Add(game.Id);
+                item.Tag = game;
+                listSearchResults.Items.Add(item);
+            }
+
+            SetStatus(string.Format(Tr.StatusSearchDone, result.Games.Count));
+        }
+        catch (HttpRequestException ex)
+        {
+            SetStatus(Tr.StatusSearchFailed);
+            var msg = ex.StatusCode == System.Net.HttpStatusCode.TooManyRequests
+                ? Tr.StatusSearchFailed
+                : ex.Message;
+            MessageBox.Show(this, msg, Tr.DlgError,
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        catch (Exception ex)
+        {
+            SetStatus(Tr.StatusSearchFailed);
+            MessageBox.Show(this, ex.Message, Tr.DlgError,
+                MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            btnSearch.Enabled = true;
+        }
+    }
+
+    /// <summary>
+    /// 下载选中游戏的 Lua 脚本
+    /// </summary>
+    private async void BtnDownloadSelected_Click(object sender, EventArgs e)
+    {
+        if (listSearchResults.SelectedItems.Count == 0)
+        {
+            MessageBox.Show(this, Tr.MsgSelectSearchResult, Tr.DlgTip,
+                MessageBoxButtons.OK, MessageBoxIcon.Information);
+            return;
+        }
+
+        var luaDir = GetCurrentLuaDir();
+        if (string.IsNullOrEmpty(luaDir))
+        {
+            MessageBox.Show(this, Tr.MsgLuaDirNotSet, Tr.DlgNotConfigured,
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
+
+        var item = listSearchResults.SelectedItems[0];
+        var game = (SearchGameItem?)item.Tag;
+        if (game == null) return;
+
+        btnDownloadSelected.Enabled = false;
+        btnSearch.Enabled = false;
+        SetStatus(string.Format(Tr.StatusDownloading, game.Name));
+
+        try
+        {
+            // 1. 调 generate 接口获取 luaUrl
+            var genResult = await SteamToolsApi.GenerateAsync(game.Id);
+            if (string.IsNullOrEmpty(genResult.LuaUrl))
+            {
+                MessageBox.Show(this, Tr.MsgDownloadFail, Tr.DlgError,
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                return;
+            }
+
+            // 2. 下载 Lua 脚本
+            var rawContent = await SteamToolsApi.DownloadLuaAsync(genResult.LuaUrl);
+
+            // 3. 安全验证
+            var validation = LuaManager.ValidateScript(rawContent);
+            if (!validation.IsValid)
+            {
+                var issuesPreview = string.Join("\n", validation.Issues.Take(10));
+                if (validation.Issues.Count > 10)
+                    issuesPreview += $"\n... (+{validation.Issues.Count - 10} more)";
+
+                var confirm = MessageBox.Show(this,
+                    string.Format(Tr.MsgLuaValidationFail, validation.Issues.Count, issuesPreview),
+                    Tr.DlgLuaValidationFail,
+                    MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
+
+                if (confirm != DialogResult.Yes)
+                    return;
+            }
+
+            // 4. CRLF 规范化
+            var normalized = LuaManager.NormalizeLineEndings(rawContent);
+
+            // 5. 写入 Lua 目录
+            var fileName = $"{genResult.AppId}_public.lua";
+            var targetFile = Path.Combine(luaDir, fileName);
+
+            if (File.Exists(targetFile) && !chkAllowOverwrite.Checked)
+            {
+                var existingName = Path.GetFileName(targetFile);
+                MessageBox.Show(this,
+                    string.Format(Tr.MsgConfirmBatchAdd, $"existing: {existingName} (overwrite disabled)"),
+                    Tr.DlgTip, MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
+
+            LuaManager.EnsureLuaDirectoryByPath(luaDir);
+            File.WriteAllText(targetFile, normalized);
+
+            RefreshLuaDisplay();
+            SetStatus(string.Format(Tr.StatusDownloaded, fileName));
+
+            MessageBox.Show(this,
+                string.Format(Tr.MsgDownloadSuccess, targetFile),
+                Tr.DlgAddSuccess, MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+        catch (HttpRequestException ex)
+        {
+            SetStatus(string.Format(Tr.StatusDownloadFailed, game.Name));
+            MessageBox.Show(this,
+                string.Format(Tr.MsgDownloadFail, ex.Message),
+                Tr.DlgError, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        catch (Exception ex)
+        {
+            SetStatus(string.Format(Tr.StatusDownloadFailed, game.Name));
+            MessageBox.Show(this,
+                string.Format(Tr.MsgDownloadFail, ex.Message),
+                Tr.DlgError, MessageBoxButtons.OK, MessageBoxIcon.Error);
+        }
+        finally
+        {
+            btnDownloadSelected.Enabled = true;
+            btnSearch.Enabled = true;
         }
     }
 

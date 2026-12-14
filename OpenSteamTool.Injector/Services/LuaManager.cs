@@ -157,6 +157,123 @@ public static class LuaManager
     }
 
     /// <summary>
+    /// 允许的 SteamTools Lua API 函数名（白名单）
+    /// </summary>
+    private static readonly HashSet<string> AllowedFunctions = new(StringComparer.Ordinal)
+    {
+        "addappid",
+        "addtoken",
+        "setManifestid"
+    };
+
+    /// <summary>
+    /// Lua 脚本中禁止出现的危险关键字/模式（黑名单）
+    /// 这些通常意味着脚本有恶意行为或不是合法的 SteamTools 配置脚本
+    /// </summary>
+    private static readonly string[] DangerousPatterns =
+    [
+        "\\brequire\\s*\\(",
+        "\\bdofile\\s*\\(",
+        "\\bloadfile\\s*\\(",
+        "\\bloadstring\\s*\\(",
+        "\\bload\\s*\\(",
+        "\\bgetfenv\\b",
+        "\\bsetfenv\\b",
+        "\\bgetmetatable\\b\\s*\\(",
+        "\\bsetmetatable\\b\\s*\\(",
+        "\\bos\\.[A-Za-z_]+\\s*\\(",
+        "\\bio\\.[A-Za-z_]+\\s*\\(",
+        "\\bdebug\\.[A-Za-z_]+\\s*\\(",
+        "\\bcoroutine\\.[A-Za-z_]+\\s*\\(",
+        "\\bstring\\.dump\\b",
+        "\\b__import|loadlib",
+    ];
+
+    /// <summary>
+    /// 预编译的危险模式正则（静态初始化一次）
+    /// </summary>
+    private static readonly System.Text.RegularExpressions.Regex[] PrecompiledDangerousRegexes =
+        DangerousPatterns.Select(p =>
+            new System.Text.RegularExpressions.Regex(p,
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase |
+                System.Text.RegularExpressions.RegexOptions.Compiled)).ToArray();
+
+    /// <summary>
+    /// 预编译的函数调用正则（白名单校验用）
+    /// </summary>
+    private static readonly System.Text.RegularExpressions.Regex FuncCallRegex = new(
+        @"([a-zA-Z_][a-zA-Z0-9_]*)\s*\(",
+        System.Text.RegularExpressions.RegexOptions.None |
+        System.Text.RegularExpressions.RegexOptions.Compiled);
+
+    /// <summary>
+    /// 验证 Lua 脚本是否只包含预期的 SteamTools 函数调用
+    /// </summary>
+    /// <param name="luaContent">原始 Lua 脚本内容</param>
+    /// <returns>验证结果（含危险行列表）</returns>
+    public static LuaValidationResult ValidateScript(string luaContent)
+    {
+        var issues = new List<string>();
+
+        var lines = luaContent.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries);
+        int lineNum = 0;
+
+        foreach (var rawLine in lines)
+        {
+            lineNum++;
+            var line = rawLine.Trim();
+            if (line.Length == 0) continue;
+
+            // 跳过注释行
+            if (line.StartsWith("--")) continue;
+
+            // 检测危险模式（使用预编译的正则数组）
+            foreach (var regex in PrecompiledDangerousRegexes)
+            {
+                if (regex.IsMatch(line))
+                {
+                    issues.Add($"Line {lineNum}: {line}");
+                    break;
+                }
+            }
+
+            // 检测非白名单函数调用（使用预编译正则）
+            foreach (System.Text.RegularExpressions.Match match in FuncCallRegex.Matches(line))
+            {
+                var funcName = match.Groups[1].Value;
+                if (!AllowedFunctions.Contains(funcName))
+                {
+                    // 忽略标准 Lua 操作符类 token（nil, true, false, not 等后面不跟括号）
+                    if (funcName is "nil" or "true" or "false" or "not" or "and" or "or" or "if"
+                        or "then" or "else" or "elseif" or "end" or "while" or "do" or "for"
+                        or "in" or "repeat" or "until" or "return" or "break" or "function"
+                        or "local" or "var" or "goto")
+                        continue;
+
+                    issues.Add($"Line {lineNum}: unknown function '{funcName}' call — {line}");
+                }
+            }
+        }
+
+        return new LuaValidationResult(issues.Count == 0, issues);
+    }
+
+    /// <summary>
+    /// 将 Lua 脚本中的 LF 换行统一转换为 CRLF（Windows 风格）
+    /// </summary>
+    public static string NormalizeLineEndings(string content)
+    {
+        if (string.IsNullOrEmpty(content)) return content;
+
+        // 先统一 \r\n 和 \r 为 \n，再批量替换为 \r\n
+        var normalized = content
+            .Replace("\r\n", "\n")
+            .Replace("\r", "\n");
+
+        return normalized.Replace("\n", "\r\n");
+    }
+
+    /// <summary>
     /// 解析 Lua 脚本中的 AppId 配置
     /// </summary>
     public static List<(int AppId, string RawLine)> ParseScriptAppIds(string luaContent)
@@ -201,3 +318,10 @@ public record LuaScriptInfo(
         ? $"{SizeBytes / 1024.0:F1} KB"
         : $"{SizeBytes} B";
 }
+
+/// <summary>
+/// Lua 脚本验证结果
+/// </summary>
+public record LuaValidationResult(
+    bool IsValid,
+    List<string> Issues);

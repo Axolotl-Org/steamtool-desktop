@@ -68,23 +68,18 @@ public static class SteamController
     }
 
     /// <summary>
-    /// 关闭 Steam 进程（优先优雅关闭，失败则强制终止进程树）
+    /// 关闭 Steam 进程（优先优雅关闭，失败则强制终止所有 Steam 相关进程）
+    /// 同时处理 steam.exe / steamwebhelper / steamservice / steamerrorreporter 等全部子进程
     /// </summary>
     /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>是否全部成功终止</returns>
+    /// <returns>是否成功终止</returns>
     public static async Task<bool> StopSteamAsync(CancellationToken cancellationToken = default)
     {
         var allProcs = GetAllSteamProcesses();
         if (allProcs.Count == 0)
             return true;
 
-        // 找出主进程（steam.exe）的 PID，用于 taskkill /T
-        var mainPids = allProcs
-            .Where(p => string.Equals(p.ProcessName, "steam", StringComparison.OrdinalIgnoreCase))
-            .Select(p => p.Id)
-            .ToList();
-
-        // 第一轮: 优雅关闭（CloseMainWindow）— 给主进程发消息让它正常退出
+        // 第一轮: 优雅关闭（CloseMainWindow）— 给所有有窗口的进程发消息让它正常退出
         foreach (var proc in allProcs)
         {
             try { proc.CloseMainWindow(); }
@@ -103,35 +98,10 @@ public static class SteamController
             await Task.Delay(300, gracefulCts.Token);
         }
 
-        // 第二轮: 使用 taskkill /F /T 强制终止进程树（最可靠的方式）
-        // /F = force, /T = terminate process tree
-        if (mainPids.Count > 0)
-        {
-            foreach (var pid in mainPids)
-            {
-                try
-                {
-                    using var taskkill = new Process();
-                    taskkill.StartInfo = new ProcessStartInfo
-                    {
-                        FileName = "taskkill.exe",
-                        Arguments = $"/F /T /PID {pid}",
-                        UseShellExecute = false,
-                        CreateNoWindow = true,
-                        WindowStyle = ProcessWindowStyle.Hidden
-                    };
-                    taskkill.Start();
-                    await taskkill.WaitForExitAsync(cancellationToken);
-                }
-                catch
-                {
-                    // taskkill 可能因为进程刚好退出而失败，忽略
-                }
-            }
-        }
-
-        // 第三轮: 用 /IM 按映像名兜底杀剩余进程（处理脱离主进程树的 steamservice 等）
-        foreach (var name in SteamProcessNames)
+        // 第二轮: 强制终止 — 对 steam.exe 用 /T 杀进程树，其余直接 /F
+        // 重新获取一次（有些可能在优雅等待期已经退出）
+        var remainingProcs = GetAllSteamProcesses();
+        foreach (var proc in remainingProcs)
         {
             try
             {
@@ -139,7 +109,10 @@ public static class SteamController
                 taskkill.StartInfo = new ProcessStartInfo
                 {
                     FileName = "taskkill.exe",
-                    Arguments = $"/F /IM {name}.exe",
+                    // steam.exe 使用 /T 终止进程树，其他进程用 /F 即可
+                    Arguments = proc.ProcessName.Equals("steam", StringComparison.OrdinalIgnoreCase)
+                        ? $"/F /T /PID {proc.Id}"
+                        : $"/F /PID {proc.Id}",
                     UseShellExecute = false,
                     CreateNoWindow = true,
                     WindowStyle = ProcessWindowStyle.Hidden
@@ -149,7 +122,7 @@ public static class SteamController
             }
             catch
             {
-                // 忽略
+                // taskkill 可能因为进程刚好退出而失败，忽略
             }
         }
 
