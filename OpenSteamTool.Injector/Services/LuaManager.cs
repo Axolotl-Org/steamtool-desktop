@@ -31,60 +31,6 @@ public static class LuaManager
     }
 
     /// <summary>
-    /// 获取 Steam Lua 目录中所有 Lua 脚本
-    /// </summary>
-    public static List<LuaScriptInfo> GetInstalledScripts(string steamPath)
-    {
-        var luaDir = GetLuaDirectory(steamPath);
-        if (!Directory.Exists(luaDir))
-            return [];
-
-        return Directory.GetFiles(luaDir, "*.lua")
-            .Select(f => new LuaScriptInfo(
-                FileName: Path.GetFileName(f),
-                FullPath: f,
-                SizeBytes: new FileInfo(f).Length,
-                LastModified: File.GetLastWriteTime(f)
-            ))
-            .OrderBy(s => s.FileName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-    }
-
-    /// <summary>
-    /// 从本地目录导入 Lua 脚本
-    /// </summary>
-    public static List<(string FileName, bool Success, string? Error)> ImportScripts(
-        IEnumerable<string> sourceFiles, string steamPath, bool overwrite = true)
-    {
-        var results = new List<(string, bool, string?)>();
-        var targetDir = EnsureLuaDirectory(steamPath);
-
-        foreach (var sourceFile in sourceFiles)
-        {
-            var fileName = Path.GetFileName(sourceFile);
-            var targetFile = Path.Combine(targetDir, fileName);
-
-            try
-            {
-                if (File.Exists(targetFile) && !overwrite)
-                {
-                    results.Add((fileName, false, "已存在且未启用覆盖"));
-                    continue;
-                }
-
-                File.Copy(sourceFile, targetFile, overwrite);
-                results.Add((fileName, true, null));
-            }
-            catch (Exception ex)
-            {
-                results.Add((fileName, false, ex.Message));
-            }
-        }
-
-        return results;
-    }
-
-    /// <summary>
     /// 从本地目录导入 Lua 脚本到指定绝对路径目录
     /// </summary>
     public static List<(string FileName, bool Success, string? Error)> ImportScriptsTo(
@@ -116,26 +62,6 @@ public static class LuaManager
         }
 
         return results;
-    }
-
-    /// <summary>
-    /// 删除指定的 Lua 脚本
-    /// </summary>
-    public static bool DeleteScript(string steamPath, string fileName)
-    {
-        var targetFile = Path.Combine(GetLuaDirectory(steamPath), fileName);
-        if (!File.Exists(targetFile))
-            return false;
-
-        try
-        {
-            File.Delete(targetFile);
-            return true;
-        }
-        catch
-        {
-            return false;
-        }
     }
 
     /// <summary>
@@ -271,37 +197,6 @@ public static class LuaManager
             .Replace("\r", "\n");
 
         return normalized.Replace("\n", "\r\n");
-    }
-
-    /// <summary>
-    /// 解析 Lua 脚本中的 AppId 配置
-    /// </summary>
-    public static List<(int AppId, string RawLine)> ParseScriptAppIds(string luaContent)
-    {
-        var results = new List<(int, string)>();
-
-        // 匹配 addappid(数字) 或 addappid(数字, ...)
-        var matches = System.Text.RegularExpressions.Regex.Matches(
-            luaContent,
-            @"addappid\s*\(\s*(\d+)",
-            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-
-        foreach (System.Text.RegularExpressions.Match match in matches)
-        {
-            if (int.TryParse(match.Groups[1].Value, out var appId))
-            {
-                // 找到完整行
-                var lineStart = luaContent.LastIndexOf('\n', match.Index);
-                if (lineStart < 0) lineStart = 0; else lineStart++;
-                var lineEnd = luaContent.IndexOf('\n', match.Index);
-                if (lineEnd < 0) lineEnd = luaContent.Length;
-                var rawLine = luaContent[lineStart..lineEnd].Trim();
-
-                results.Add((appId, rawLine));
-            }
-        }
-
-        return results;
     }
 }
 

@@ -57,7 +57,6 @@ public static class Tr
     public static string StatusDeleted => T("已删除: {0}", "Deleted: {0}");
     public static string StatusOpenedEditor => T("已打开编辑器: {0}", "Opened editor: {0}");
     public static string StatusScriptCreated => T("✓ 已创建脚本: {0}", "✓ Created script: {0}");
-    public static string StatusFetchingMetadata => T("正在获取 {0} 个游戏的元数据（depots/密钥/token）...", "Fetching metadata for {0} games (depots/keys/tokens)...");
 
     // === 概览页 ===
     public static string LangLabel => T("语言:", "Language:");
@@ -137,18 +136,12 @@ public static class Tr
     public static string ColModified => T("修改时间", "Modified");
     public static string ColGameName => T("游戏名称", "Game Name");
     public static string ColAppId => T("AppId", "AppId");
-    public static string ColPrice => T("价格", "Price");
-    public static string ColDeveloper => T("开发商", "Developer");
 
     // === 搜索页 ===
     public static string SearchKeywordLabel => T("搜索游戏:", "Search Games:");
     public static string Search => T("🔍 搜索", "🔍 Search");
     public static string AllowOverwrite => T("允许覆盖已存在的 AppId 脚本", "Allow Overwrite Existing AppId Scripts");
     public static string GrpSearchResults => T("搜索结果", "Search Results");
-    public static string AddSelected => T("➕ 添加选中游戏", "➕ Add Selected Games");
-    public static string AddAll => T("📥 批量添加全部", "📥 Batch Add All");
-    public static string Searching => T("搜索中...", "Searching...");
-    public static string SearchResultCount => T("找到 {0} 个结果", "Found {0} results");
     public static string DownloadSelected => T("📥 下载选中 Lua 脚本", "📥 Download Selected Lua Script");
 
     // === 下载状态 & 消息 ===
@@ -174,7 +167,6 @@ public static class Tr
     public static string DlgCreateSuccess => T("创建成功", "Create Success");
     public static string DlgImportPartial => T("部分导入失败", "Partial Import Failure");
     public static string DlgImportSuccess => T("导入成功", "Import Success");
-    public static string DlgBatchAdd => T("批量添加", "Batch Add");
     public static string DlgAddSuccess => T("添加成功", "Add Success");
     public static string DlgInjectVerify => T("注入验证", "Injection Verification");
     public static string DlgStartFailed => T("启动失败", "Start Failed");
@@ -184,7 +176,6 @@ public static class Tr
     public static string DlgTip => T("提示", "Tip");
     public static string DlgAppIdInvalid => T("AppId 无效", "Invalid AppId");
     public static string DlgDllNotDeployed => T("DLL 未完全部署", "DLL Not Fully Deployed");
-    public static string DlgSteamNotFound => T("未检测到 Steam", "Steam Not Detected");
 
     // === 对话框消息 ===
     public static string MsgSetSteamPath => T("请先在「概览」页设置有效的 Steam 安装路径。", "Please set a valid Steam install path in Overview tab first.");
@@ -213,15 +204,8 @@ public static class Tr
     public static string MsgCreateFailed => T("创建失败: {0}", "Create failed: {0}");
     public static string MsgInputSearchKeyword => T("请输入搜索关键词。", "Please input search keyword.");
     public static string MsgSelectGameFirst => T("请先选择要添加的游戏。", "Please select games to add first.");
-    public static string MsgNoSearchResults => T("搜索结果为空，请先搜索游戏。", "Search results empty, please search first.");
     public static string MsgConfirmBatchAdd => T("即将批量添加 {0} 个游戏的 Lua 脚本。\n是否继续？", "Will batch-add {0} Lua scripts for games.\nContinue?");
     public static string MsgBatchSummary => T("成功创建 {0} 个脚本", "Successfully created {0} scripts");
-    public static string MsgBatchSkip => T("，跳过 {0} 个已存在", ", skipped {0} existing");
-    public static string MsgBatchFail => T("，{0} 个失败", ", {0} failed");
-    public static string MsgBatchMetaFail => T("，{0} 个元数据获取失败（降级生成）", ", {0} metadata fetch failed (fallback)");
-    public static string MsgMetaFetchedFallback => T("App {0}: 元数据获取失败，使用降级方案 ({1})", "App {0}: metadata fetch failed, using fallback ({1})");
-    public static string MsgBatchPartialDetail => T("{0}\n\n失败详情:\n{1}", "{0}\n\nFail details:\n{1}");
-    public static string MsgBatchSuccessDetail => T("✓ {0}！\n\n脚本已创建在:\n{1}\n\nOpenSteamTool 会自动热重载。", "✓ {0}!\n\nScripts created at:\n{1}\n\nOpenSteamTool auto-reloads.");
 
     // === Steam 设置对话框 ===
     public static string SetupDlgTitle => T("未检测到 Steam", "Steam Not Detected");
@@ -246,7 +230,6 @@ public static class Tr
     public static string HtmlLoadFail => T("(加载信息失败: {0})", "(Failed to load info: {0})");
 
     // === 拖放导入 ===
-    public static string MsgDragDropHint => T("提示：可将 .lua 文件拖入此处直接导入", "Tip: Drag & drop .lua files here to import");
     public static string StatusDragImport => T("拖放导入: {0}", "Drag-drop import: {0}");
     public static string MsgDragNonLuaFile => T("以下文件不是 .lua 格式，已忽略:\n{0}", "The following non-.lua files were ignored:\n{0}");
     public static string MsgDragNoLuaDir => T("请先设置 Lua 脚本目录，然后再拖放文件。", "Please set a Lua scripts directory before dragging files.");
